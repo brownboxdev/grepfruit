@@ -1,4 +1,5 @@
 require "json"
+require "tmpdir"
 
 RSpec.describe Grepfruit::ProgrammaticSearch do
   describe "Grepfruit.search" do
@@ -361,6 +362,22 @@ RSpec.describe Grepfruit::ProgrammaticSearch do
         )
 
         expect(result[:summary][:total_matches]).to eq(0)
+      end
+
+      it "excludes a file whose name contains a colon" do
+        Dir.mktmpdir do |dir|
+          File.write(File.join(dir, "backup_12:30.log"), "TODO: check backup\n")
+          File.write(File.join(dir, "other.txt"), "TODO: keep me\n")
+
+          result = Grepfruit.search(
+            path: dir,
+            regex: /TODO/,
+            exclude: ["backup_12:30.log"]
+          )
+
+          expect(result[:summary][:files_checked]).to eq(1)
+          expect(result[:matches].map { |m| File.basename(m[:file]) }).to eq(["other.txt"])
+        end
       end
     end
 

@@ -425,6 +425,25 @@ RSpec.describe Grepfruit::ProgrammaticSearch do
       expect(result[:summary]).to include(files_checked: 1, total_matches: 0)
     end
 
+    it "shuts down remaining workers when an error occurs during search" do
+      allow(Grepfruit::RactorCompat).to receive(:select_ready).and_raise(RuntimeError, "worker failed")
+
+      search = described_class.new(
+        path: "./spec/test_dataset",
+        regex: /TODO/,
+        exclude: [],
+        include: [],
+        truncate: nil,
+        search_hidden: false,
+        jobs: 2
+      )
+
+      allow(search).to receive(:shutdown_workers).and_call_original
+
+      expect { search.execute }.to raise_error(RuntimeError, "worker failed")
+      expect(search).to have_received(:shutdown_workers)
+    end
+
     describe "argument validation" do
       it "raises ArgumentError when regex is nil" do
         expect do

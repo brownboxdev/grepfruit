@@ -21,6 +21,7 @@ module Grepfruit
 
       def call(path: ".", **options)
         error_exit("You must specify a regex pattern using the -r or --regex option.") unless options[:regex]
+        error_exit("Truncate must be a positive integer") if options[:truncate] && options[:truncate].to_i <= 0
         error_exit("Jobs must be at least 1") if options[:jobs] && options[:jobs].to_i < 1
         error_exit("Exclude must contain only relative paths") if options[:exclude].any? { File.absolute_path?(_1) }
         error_exit("Include must contain only relative paths") if options[:include].any? { File.absolute_path?(_1) }

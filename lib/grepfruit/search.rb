@@ -11,7 +11,8 @@ module Grepfruit
       @regex = regex
       @exclusions = exclude
       @inclusions = include
-      line_exclusions, @excluded_paths = exclude.partition { _1.split("/").last.include?(":") }
+      line_exclusions, excluded_paths = exclude.partition { _1.split("/").last.include?(":") }
+      @excluded_paths = excluded_paths.map { _1.sub(%r{/+\z}, "") }
       @excluded_lines = line_exclusions.map do |exclusion|
         pattern, _, line = exclusion.rpartition(":")
         [pattern, line.to_i]

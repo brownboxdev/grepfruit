@@ -61,6 +61,17 @@ RSpec.describe Grepfruit::ProgrammaticSearch do
       expect(result[:matches].none? { |m| m[:file].include?("folder") || m[:file].include?("bar.txt") }).to be true
     end
 
+    it "respects exclude option with trailing slash" do
+      result = Grepfruit.search(
+        path: "./spec/test_dataset",
+        regex: /TODO/,
+        exclude: ["folder/"]
+      )
+
+      expect(result[:summary][:files_checked]).to eq(3)
+      expect(result[:matches].none? { |m| m[:file].include?("folder") }).to be true
+    end
+
     it "respects include option" do
       result = Grepfruit.search(
         path: "./spec/test_dataset",

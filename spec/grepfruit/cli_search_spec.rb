@@ -288,6 +288,20 @@ RSpec.describe Grepfruit::CliSearch do
       it { is_expected.to include("Error: Jobs must be at least 1") }
     end
 
+    context "when invalid truncate length is specified" do
+      subject { `./exe/grepfruit search -r 'TODO' -t 0 ./spec/test_dataset` }
+
+      it { is_expected.to include("Error: Truncate must be a positive integer") }
+      it { is_expected.not_to include("Searching for") }
+    end
+
+    context "when negative truncate length is specified" do
+      subject { `./exe/grepfruit search -r 'TODO' -t -5 ./spec/test_dataset` }
+
+      it { is_expected.to include("Error: Truncate must be a positive integer") }
+      it { is_expected.not_to include("Searching for") }
+    end
+
     context "when exclude contains an absolute path" do
       subject { `./exe/grepfruit search -r 'TODO' -e 'folder,/tmp/foo' ./spec/test_dataset` }
 

@@ -1,3 +1,11 @@
+## v4.1.2
+
+- Added support for Ruby 4.1
+- Fixed --truncate in the CLI not rejecting zero or negative values
+- Fixed trailing slashes in --exclude patterns preventing directories from matching
+- Fixed files with colons in their names being misread as line exclusions
+- Fixed worker ractors not shutting down when an error occurs during search
+
 ## v4.1.1
 
 - Fixed the search hanging forever when a worker failed

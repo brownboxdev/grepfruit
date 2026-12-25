@@ -11,7 +11,8 @@ module Grepfruit
       @regex = regex
       @exclusions = exclude
       @inclusions = include
-      line_exclusions, @excluded_paths = exclude.partition { _1.split("/").last.include?(":") }
+      line_exclusions, excluded_paths = exclude.partition { _1.match?(%r{[^/]:[1-9]\d*\z}) }
+      @excluded_paths = excluded_paths.map { _1.sub(%r{/+\z}, "") }
       @excluded_lines = line_exclusions.map do |exclusion|
         pattern, _, line = exclusion.rpartition(":")
         [pattern, line.to_i]
@@ -74,9 +75,9 @@ module Grepfruit
         assign_file_to_worker(ready_worker, port, file_enumerator, active_workers, results)
       end
 
-      shutdown_workers(workers_and_ports.map(&:first))
-
       results
+    ensure
+      shutdown_workers(workers_and_ports.map(&:first)) if workers_and_ports
     end
 
     def process_worker_result(worker_result, results)
@@ -136,7 +137,11 @@ module Grepfruit
     end
 
     def shutdown_workers(workers)
-      workers.each { |worker| worker.send(:quit) }
+      workers.each do |worker|
+        worker.send(:quit)
+      rescue Ractor::ClosedError
+        nil
+      end
     end
 
     def create_file_enumerator

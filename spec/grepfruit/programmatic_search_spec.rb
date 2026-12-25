@@ -1,4 +1,5 @@
 require "json"
+require "tmpdir"
 
 RSpec.describe Grepfruit::ProgrammaticSearch do
   describe "Grepfruit.search" do
@@ -59,6 +60,17 @@ RSpec.describe Grepfruit::ProgrammaticSearch do
 
       expect(result[:summary][:total_matches]).to be < 16
       expect(result[:matches].none? { |m| m[:file].include?("folder") || m[:file].include?("bar.txt") }).to be true
+    end
+
+    it "respects exclude option with trailing slash" do
+      result = Grepfruit.search(
+        path: "./spec/test_dataset",
+        regex: /TODO/,
+        exclude: ["folder/"]
+      )
+
+      expect(result[:summary][:files_checked]).to eq(3)
+      expect(result[:matches].none? { |m| m[:file].include?("folder") }).to be true
     end
 
     it "respects include option" do
@@ -351,6 +363,22 @@ RSpec.describe Grepfruit::ProgrammaticSearch do
 
         expect(result[:summary][:total_matches]).to eq(0)
       end
+
+      it "excludes a file whose name contains a colon" do
+        Dir.mktmpdir do |dir|
+          File.write(File.join(dir, "backup_12:30.log"), "TODO: check backup\n")
+          File.write(File.join(dir, "other.txt"), "TODO: keep me\n")
+
+          result = Grepfruit.search(
+            path: dir,
+            regex: /TODO/,
+            exclude: ["backup_12:30.log"]
+          )
+
+          expect(result[:summary][:files_checked]).to eq(1)
+          expect(result[:matches].map { |m| File.basename(m[:file]) }).to eq(["other.txt"])
+        end
+      end
     end
 
     describe "count mode" do
@@ -395,6 +423,25 @@ RSpec.describe Grepfruit::ProgrammaticSearch do
       result = Grepfruit.search(path: "./spec/test_dataset_non_ascii", regex: Regexp.new("caf\xC3\xA9".b))
 
       expect(result[:summary]).to include(files_checked: 1, total_matches: 0)
+    end
+
+    it "shuts down remaining workers when an error occurs during search" do
+      allow(Grepfruit::RactorCompat).to receive(:select_ready).and_raise(RuntimeError, "worker failed")
+
+      search = described_class.new(
+        path: "./spec/test_dataset",
+        regex: /TODO/,
+        exclude: [],
+        include: [],
+        truncate: nil,
+        search_hidden: false,
+        jobs: 2
+      )
+
+      allow(search).to receive(:shutdown_workers).and_call_original
+
+      expect { search.execute }.to raise_error(RuntimeError, "worker failed")
+      expect(search).to have_received(:shutdown_workers)
     end
 
     describe "argument validation" do
